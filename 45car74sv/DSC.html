@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f6f5f1" />
+    <title>Download source code | DPlanner</title>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body class="about-page">
+    <main class="about-shell">
+      <nav class="home-nav" aria-label="Main navigation">
+        <a class="brand" href="index.html">Doufus Studios</a>
+        <a class="back-link" href="about.html">About</a>
+      </nav>
+
+      <article class="about-content" aria-labelledby="download-title">
+        <p class="eyebrow">DPLANNER SOURCE</p>
+        <h1 id="download-title">Take the project with you.</h1>
+        <p class="about-lead">Download the DPlanner website source files together in one ZIP archive.</p>
+        <p class="about-detail">The archive includes the HTML, CSS, JavaScript, and version log files. Your saved planner tasks are kept separately in this browser and are not included.</p>
+        <div class="about-actions">
+          <button class="home-button download-source-button" id="downloadSource" type="button">Download source code <span aria-hidden="true">↓</span></button>
+          <a class="about-calendar-link" href="legal.html">Back to legal</a>
+        </div>
+        <p class="download-status" id="downloadStatus" role="status" aria-live="polite"></p>
+      </article>
+
+      <footer class="home-footer">DPlanner source files · Doufus Studios</footer>
+    </main>
+    <span class="version-badge" aria-label="Version 1.1">v.1.1</span>
+    <script>
+      const sourceFiles = [
+        'index.html', 'styles.css', 'favicon.svg', 'script.js', 'planner.html', 'versionlog.txt',
+        'calander.html', 'calendar.js', 'home.html', 'about.html', 'legal.html', 'DSC.html'
+      ];
+      const downloadButton = document.getElementById('downloadSource');
+      const downloadStatus = document.getElementById('downloadStatus');
+      const encoder = new TextEncoder();
+
+      function crc32(bytes) {
+        let crc = 0xffffffff;
+        for (const byte of bytes) {
+          crc ^= byte;
+          for (let bit = 0; bit < 8; bit += 1) {
+            crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0);
+          }
+        }
+        return (crc ^ 0xffffffff) >>> 0;
+      }
+
+      function makeZip(files) {
+        const localParts = [];
+        const centralParts = [];
+        let localOffset = 0;
+        const dosDate = 0x21;
+
+        for (const file of files) {
+          const name = encoder.encode(file.name);
+          const data = file.data;
+          const checksum = crc32(data);
+          const localHeader = new Uint8Array(30 + name.length);
+          const localView = new DataView(localHeader.buffer);
+          localView.setUint32(0, 0x04034b50, true);
+          localView.setUint16(4, 20, true);
+          localView.setUint16(6, 0x0800, true);
+          localView.setUint16(8, 0, true);
+          localView.setUint16(10, 0, true);
+          localView.setUint16(12, dosDate, true);
+          localView.setUint32(14, checksum, true);
+          localView.setUint32(18, data.length, true);
+          localView.setUint32(22, data.length, true);
+          localView.setUint16(26, name.length, true);
+          localView.setUint16(28, 0, true);
+          localHeader.set(name, 30);
+          localParts.push(localHeader, data);
+
+          const centralHeader = new Uint8Array(46 + name.length);
+          const centralView = new DataView(centralHeader.buffer);
+          centralView.setUint32(0, 0x02014b50, true);
+          centralView.setUint16(4, 20, true);
+          centralView.setUint16(6, 20, true);
+          centralView.setUint16(8, 0x0800, true);
+          centralView.setUint16(10, 0, true);
+          centralView.setUint16(12, 0, true);
+          centralView.setUint16(14, dosDate, true);
+          centralView.setUint32(16, checksum, true);
+          centralView.setUint32(20, data.length, true);
+          centralView.setUint32(24, data.length, true);
+          centralView.setUint16(28, name.length, true);
+          centralView.setUint16(30, 0, true);
+          centralView.setUint16(32, 0, true);
+          centralView.setUint16(34, 0, true);
+          centralView.setUint16(36, 0, true);
+          centralView.setUint32(38, 0, true);
+          centralView.setUint32(42, localOffset, true);
+          centralHeader.set(name, 46);
+          centralParts.push(centralHeader);
+          localOffset += localHeader.length + data.length;
+        }
+
+        const centralSize = centralParts.reduce((sum, part) => sum + part.length, 0);
+        const endRecord = new Uint8Array(22);
+        const endView = new DataView(endRecord.buffer);
+        endView.setUint32(0, 0x06054b50, true);
+        endView.setUint16(4, 0, true);
+        endView.setUint16(6, 0, true);
+        endView.setUint16(8, files.length, true);
+        endView.setUint16(10, files.length, true);
+        endView.setUint32(12, centralSize, true);
+        endView.setUint32(16, localOffset, true);
+        endView.setUint16(20, 0, true);
+        return new Blob([...localParts, ...centralParts, endRecord], { type: 'application/zip' });
+      }
+
+      downloadButton.addEventListener('click', async () => {
+        downloadButton.disabled = true;
+        downloadStatus.textContent = 'Preparing the source archive…';
+        try {
+          const originals = await Promise.all(sourceFiles.map(async (name) => {
+            const response = await fetch(name, { cache: 'no-store' });
+            if (!response.ok) throw new Error(`Could not load ${name}`);
+            return { name, data: new Uint8Array(await response.arrayBuffer()) };
+          }));
+          const textCopies = originals.map((file) => ({
+            name: `text-versions/${file.name}.txt`,
+            data: file.data
+          }));
+          const archive = makeZip([...originals, ...textCopies]);
+          const url = URL.createObjectURL(archive);
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = 'DPlanner-source-code.zip';
+          document.body.append(link);
+          link.click();
+          link.remove();
+          window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+          downloadStatus.textContent = `Downloaded ${originals.length} source files and ${textCopies.length} TXT copies.`;
+        } catch (error) {
+          downloadStatus.textContent = `The source archive could not be created. ${error.message}`;
+        } finally {
+          downloadButton.disabled = false;
+        }
+      });
+    </script>
+  </body>
+</html>
