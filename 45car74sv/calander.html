@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Calendar | My Planner</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body class="planner-page calendar-page">
+    <main class="planner-shell calendar-shell">
+      <nav class="planner-nav" aria-label="Main navigation">
+        <a class="brand" href="index.html">DPlanner</a>
+        <a class="back-link" href="planner.html">Open planner <span aria-hidden="true">↗</span></a>
+      </nav>
+
+      <header class="planner-header calendar-header">
+        <p class="eyebrow">YOUR TIME, AT A GLANCE</p>
+        <h1>Calendar<span>.</span></h1>
+        <p class="subtitle">A little look at what’s ahead.</p>
+      </header>
+
+      <section class="calendar-layout" aria-label="Calendar and selected day tasks">
+        <div class="calendar-card">
+          <div class="calendar-toolbar">
+            <div>
+              <p class="section-kicker">MONTH VIEW</p>
+              <h2 id="monthTitle" class="month-title" aria-live="polite"></h2>
+            </div>
+            <div class="calendar-nav-buttons">
+              <button class="calendar-nav-button" id="previousMonth" type="button" aria-label="Previous month">‹</button>
+              <button class="today-button" id="goToToday" type="button">Today</button>
+              <button class="calendar-nav-button" id="nextMonth" type="button" aria-label="Next month">›</button>
+            </div>
+          </div>
+          <div class="calendar-weekdays" aria-hidden="true">
+            <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span>
+          </div>
+          <div id="calendarGrid" class="calendar-grid" role="grid" aria-label="Month dates"></div>
+          <p class="calendar-legend"><span class="legend-dot" aria-hidden="true"></span> Has planner tasks</p>
+        </div>
+
+        <aside class="agenda-card" aria-live="polite">
+          <p class="section-kicker">YOUR DAY</p>
+          <h2 id="selectedDateTitle">Select a day</h2>
+          <p id="agendaSummary" class="agenda-summary"></p>
+          <ul id="agendaTasks" class="agenda-list"></ul>
+          <p id="agendaEmpty" class="agenda-empty">Nothing planned yet. Make space for something good.</p>
+          <a class="agenda-link" id="agendaPlannerLink" href="planner.html">Open this day in planner <span aria-hidden="true">→</span></a>
+        </aside>
+      </section>
+      <footer class="planner-footer">Small steps still move you forward.</footer>
+    </main>
+    <span class="version-badge" aria-label="Version 1.1">v.1.1</span>
+    <script src="calendar.js"></script>
+  </body>
+</html>
